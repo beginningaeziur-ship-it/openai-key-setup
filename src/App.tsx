@@ -52,6 +52,7 @@ import ToolsSuite from "./pages/rooms/ToolsSuite";
 import Advocacy from "./pages/rooms/Advocacy";
 import SettingsRoom, { applyPrefs, loadPrefs } from "./pages/rooms/SettingsRoom";
 import InnerSanctum from "./pages/rooms/InnerSanctum";
+import Bedroom from "./pages/Bedroom";
 
 // Apply saved comfort preferences before first paint of the tree
 applyPrefs(loadPrefs());
@@ -81,6 +82,8 @@ const App = () => (
                               {/* Global floating mic — rendered before routes so the
                                   page's SOS button stays last in tab order */}
                               <GlobalMicButton variant="floating" />
+                              {/* Keep development controls before page SOS in tab order. */}
+                              {import.meta.env.DEV && <StateDebugCycler />}
                               <Routes>
                                 {/* Main entry - logo splash */}
                                 <Route path="/" element={<Index />} />
@@ -100,7 +103,8 @@ const App = () => (
                                 <Route path="/tools" element={<ToolsSuite />} />
                                 <Route path="/advocacy" element={<Advocacy />} />
                                 <Route path="/settings" element={<SettingsRoom />} />
-                                <Route path="/bedroom" element={<InnerSanctum />} />
+                                <Route path="/bedroom" element={<Bedroom />} />
+                                <Route path="/bedroom/private" element={<InnerSanctum />} />
 
                                 {/* Home room aliases */}
                                 <Route path="/ocean" element={<BeachScene />} />
@@ -134,8 +138,6 @@ const App = () => (
                               {/* Microphone activation prompt */}
                               <MicrophoneActivationPrompt />
 
-                              {/* Dev-only state cycler */}
-                              {import.meta.env.DEV && <StateDebugCycler />}
                             </TourProvider>
                           </BrowserRouter>
                           </TooltipProvider>

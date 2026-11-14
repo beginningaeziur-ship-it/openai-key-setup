@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createId,
   getTodaysMiniGoals,
@@ -17,24 +17,12 @@ import {
  * Loads on mount, applies the overnight roll, and persists on every change.
  */
 export function useGoals() {
-  const [store, setStore] = useState<GoalStore>(() => ({
-    longGoal: null,
-    lastUpdated: new Date().toISOString(),
-  }));
-  const hydrated = useRef(false);
-
-  // Load + overnight roll on mount
-  useEffect(() => {
-    const loaded = loadGoals();
-    const rolled = rollUncompletedGoals(loaded);
-    setStore(rolled);
-    if (rolled !== loaded) saveGoals(rolled);
-    hydrated.current = true;
-  }, []);
+  // Hydrate before the persistence effect so an empty first render cannot
+  // overwrite existing goals (including during Strict Mode remounts).
+  const [store, setStore] = useState<GoalStore>(() => rollUncompletedGoals(loadGoals()));
 
   // Persist on change (after hydration)
   useEffect(() => {
-    if (!hydrated.current) return;
     saveGoals(store);
   }, [store]);
 
