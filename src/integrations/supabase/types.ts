@@ -28,6 +28,7 @@ export type Database = {
           voice_mode: string | null
           voice_preference: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emergency_contact_nickname?: string | null
@@ -65,6 +66,7 @@ export type Database = {
           pattern_data: Json | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           context?: string | null
           created_at?: string
@@ -96,6 +98,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           adaptation_notes?: string | null
           communication_style?: string | null
@@ -135,6 +138,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           circumstance_details?: string[] | null
           circumstances?: string[] | null
@@ -175,6 +179,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           aligned_safety_items?: string[] | null
           assessment_id?: string | null
@@ -227,6 +232,7 @@ export type Database = {
           user_id: string
           warning_signs: string[] | null
         }
+        ComputedFields: never
         Insert: {
           calming_activity?: string | null
           coping_strategies?: string[] | null
