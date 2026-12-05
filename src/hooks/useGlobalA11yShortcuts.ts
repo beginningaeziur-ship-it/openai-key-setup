@@ -24,7 +24,8 @@ function isTypingTarget(target: EventTarget | null): boolean {
  * Global keyboard shortcuts:
  * - Escape: return to home
  * - S: open the SOS flow
- * Both are ignored while typing in a field or while a dialog is open.
+ * S is ignored while typing so text remains editable. Escape closes a
+ * dialog first, otherwise returns home even from an input.
  */
 export function useGlobalA11yShortcuts(homePath = '/sai-home') {
   const navigate = useNavigate();
@@ -41,7 +42,7 @@ export function useGlobalA11yShortcuts(homePath = '/sai-home') {
       const dialogJustClosed = Date.now() - lastDialogSeenAt < 400;
 
       if (e.key === 'Escape') {
-        if (dialogOpen || dialogJustClosed || isTypingTarget(e.target)) return;
+        if (dialogOpen || dialogJustClosed) return;
         if (window.location.pathname !== homePath) {
           navigate(homePath);
         }

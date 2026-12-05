@@ -15,3 +15,9 @@
 - [x] Add local-time daily prompts and wire the home greeting, question, and action destination.
 - [x] Roll yesterday's unfinished goals once on home mount and persist changes.
 - [x] Verify time boundaries, action destinations, and persisted rollover through the home-to-Bedroom flow (38 tests passed; all four periods checked on phone/desktop).
+
+## Chrome accessibility pass
+
+- [ ] Fix focus management, SOS placement, page titles, labels, and loading announcements on Home, Bedroom, and Chat.
+- [ ] Enforce readable contrast, minimum text sizes and touch targets, including shared controls and the tour.
+- [ ] Verify keyboard traversal, modal focus return, shortcuts, and real goal/chat flows in Chrome at phone and desktop widths.

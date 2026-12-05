@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Button } from '@/components/ui/button';
 import { SOS_EVENT } from '@/hooks/useGlobalA11yShortcuts';
 import {
   Dialog,
@@ -8,9 +10,6 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-
-const BG = '#0A1628';
-const ACCENT = '#028090';
 
 interface SosButtonProps {
   /** Second of the exactly-two crisis options. Defaults to the safety plan page. */
@@ -29,6 +28,15 @@ export function SosButton({ onSafetyPlan, children }: SosButtonProps) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const [portal, setPortal] = useState<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const host = document.createElement('div');
+    host.className = 'sai-accessible';
+    document.body.appendChild(host);
+    setPortal(host);
+    return () => host.remove();
+  }, []);
 
   useEffect(() => {
     const handler = () => setOpen(true);
@@ -43,11 +51,7 @@ export function SosButton({ onSafetyPlan, children }: SosButtonProps) {
 
   return (
     <>
-      <div
-        className="fixed inset-x-0 bottom-0 flex justify-center px-4 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] pointer-events-none"
-        style={{ zIndex: 9999 }}
-      >
-        <button
+      {portal && createPortal(<Button
           ref={triggerRef}
           type="button"
           role="button"
@@ -55,37 +59,37 @@ export function SosButton({ onSafetyPlan, children }: SosButtonProps) {
           aria-label="Emergency SOS - get help now"
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
-          className="pointer-events-auto min-h-[64px] min-w-[64px] px-10 rounded-full bg-red-600 hover:bg-red-700 text-white text-xl font-bold shadow-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-white"
+          variant="destructive"
+          className="sai-emergency inset-x-0 h-16 w-full rounded-none text-lg font-bold"
         >
           SOS
-        </button>
-      </div>
+        </Button>, portal)}
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
+          hideClose
+          overlayClassName="sai-modal-overlay"
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             triggerRef.current?.focus();
           }}
-          className="border-white/20 text-white"
-          style={{ backgroundColor: BG, zIndex: 10000 }}
+          className="sai-accessible sai-modal bg-background text-foreground border-border"
         >
           <DialogHeader>
             <DialogTitle className="text-2xl">You're not alone.</DialogTitle>
-            <DialogDescription className="text-base text-[#B0BEC5]">
+            <DialogDescription className="text-base text-muted-foreground">
               Choose one.
             </DialogDescription>
           </DialogHeader>
           {children}
           <div className="flex flex-col gap-3 mt-2">
-            <a
+            <Button asChild variant="destructive" className="min-h-[64px] whitespace-normal text-lg"><a
               href="tel:988"
               aria-label="Talk to a crisis counselor, call 988"
-              className="min-h-[64px] flex items-center justify-center rounded-2xl bg-red-600 hover:bg-red-700 text-white text-lg font-semibold px-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               Talk to a crisis counselor (988)
-            </a>
-            <button
+            </a></Button>
+            <Button
               type="button"
               aria-label="Build an immediate safety plan"
               onClick={() => {
@@ -93,11 +97,10 @@ export function SosButton({ onSafetyPlan, children }: SosButtonProps) {
                 if (onSafetyPlan) onSafetyPlan();
                 else navigate('/onboarding/safety-plan');
               }}
-              className="min-h-[64px] rounded-2xl text-white text-lg font-semibold px-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              style={{ backgroundColor: ACCENT }}
+              className="min-h-[64px] whitespace-normal text-lg"
             >
               Build an immediate safety plan
-            </button>
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { Mic, MicOff } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useMicrophone } from '@/contexts/MicrophoneContext';
 import {
   Tooltip,
@@ -59,13 +60,13 @@ export const GlobalMicButton: React.FC<GlobalMicButtonProps> = ({
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <button
+          <Button
             type="button"
             aria-label={micLabel}
             aria-pressed={isActive}
             onClick={handleClick}
             className={cn(
-              "fixed bottom-6 right-6 z-[60] rounded-full shadow-lg",
+              "sai-accessible fixed bottom-20 right-4 z-[60] rounded-full shadow-lg p-0",
               "transition-all duration-300 transform hover:scale-105",
               "flex items-center justify-center",
               'min-h-[48px] min-w-[48px]',
@@ -85,7 +86,7 @@ export const GlobalMicButton: React.FC<GlobalMicButtonProps> = ({
             {isListening && (
               <span aria-hidden="true" className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-background animate-pulse" />
             )}
-          </button>
+          </Button>
         </TooltipTrigger>
         <TooltipContent side="left">
           {!isMicEnabled 
@@ -101,7 +102,7 @@ export const GlobalMicButton: React.FC<GlobalMicButtonProps> = ({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button
+        <Button
           type="button"
           aria-label={micLabel}
           aria-pressed={isActive}
@@ -126,7 +127,7 @@ export const GlobalMicButton: React.FC<GlobalMicButtonProps> = ({
           {isListening && (
             <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full animate-pulse" />
           )}
-        </button>
+        </Button>
       </TooltipTrigger>
       <TooltipContent>
         {!isMicEnabled 

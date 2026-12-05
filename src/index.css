@@ -459,6 +459,42 @@
 }
 
 /* Comfort preferences from the Settings room */
+.sai-accessible {
+  --background: 216 60% 10%;
+  --foreground: 0 0% 100%;
+  --card: 216 32% 16%;
+  --card-foreground: 0 0% 100%;
+  --popover: 216 32% 16%;
+  --popover-foreground: 0 0% 100%;
+  --muted: 216 24% 20%;
+  --muted-foreground: 200 15% 73%;
+  --primary: 187 97% 29%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 187 60% 65%;
+  --accent-foreground: 216 60% 10%;
+  --border: 200 15% 50%;
+  --input: 200 15% 50%;
+  --ring: 187 60% 65%;
+  --destructive: 0 72% 45%;
+  --destructive-foreground: 0 0% 100%;
+  color: hsl(var(--foreground));
+  font-size: max(16px, 1rem);
+}
+.sai-accessible :is(p, span, label, textarea, input) {
+  font-size: max(16px, 1em);
+}
+.sai-accessible :is(button, a) {
+  min-height: 48px;
+  min-width: 48px;
+  font-size: max(18px, 1.125rem);
+}
+.sai-accessible :is(h1, h2, h3) { font-size: max(20px, 1.5em); }
+.sai-accessible :is(input, textarea)::placeholder { color: hsl(var(--muted-foreground)); opacity: 1; }
+.sai-accessible :focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 3px; }
+.sai-emergency { position: fixed; bottom: 0; z-index: 9999; }
+.sai-modal-overlay { z-index: 10000; background: hsl(var(--background) / 0.85); }
+.sai-modal { z-index: 10001; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+
 .sai-low-stimulus *,
 .sai-low-stimulus *::before,
 .sai-low-stimulus *::after {

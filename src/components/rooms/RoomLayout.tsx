@@ -23,17 +23,16 @@ interface RoomLayoutProps {
  * SOS is rendered last so it stays the final element in tab order.
  */
 export function RoomLayout({ title, subtitle, children }: RoomLayoutProps) {
-  usePageTitle(`SAI - ${title}`);
+  usePageTitle(`SAI - ${title.replace(/^[^\p{L}\p{N}]+/u, "")}`);
   useGlobalA11yShortcuts();
 
   return (
-    <div className="min-h-dvh flex flex-col text-white" style={{ backgroundColor: ROOM_BG }}>
+    <div className="sai-accessible min-h-dvh flex flex-col bg-background text-foreground">
       <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/15">
         <Link
           to="/sai-home"
           aria-label="Back to home"
-          className="min-h-[48px] min-w-[48px] inline-flex items-center gap-2 px-2 rounded-xl text-base font-medium focus:outline-none focus-visible:ring-4 focus-visible:ring-white"
-          style={{ color: ROOM_MUTED }}
+          className="min-h-[48px] min-w-[48px] inline-flex items-center gap-2 px-2 rounded-lg text-lg text-muted-foreground font-medium"
         >
           <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           Home

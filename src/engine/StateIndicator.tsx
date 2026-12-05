@@ -18,7 +18,7 @@ export function StateIndicator({ className = "" }: { className?: string }) {
       role="status"
       aria-live="polite"
       aria-label={`App state: ${LABEL[currentState]}`}
-      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-black/40 border border-white/15 text-[11px] font-medium text-white/90 ${className}`}
+      className={`sai-accessible inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-card border border-border text-base font-medium text-foreground ${className}`}
     >
       <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-primary" />
       <span className="uppercase tracking-wide">{LABEL[currentState]}</span>

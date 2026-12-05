@@ -13,14 +13,14 @@ export function LoadingSpinner({ label = 'Loading', className }: LoadingSpinnerP
     <div
       role="status"
       aria-live="polite"
-      aria-label={label}
+      aria-label="Loading"
       className={cn('flex items-center gap-3', className)}
     >
       <span
         aria-hidden="true"
-        className="inline-block w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin"
+        className="inline-block w-5 h-5 rounded-full border-2 border-muted-foreground border-t-foreground motion-safe:animate-spin"
       />
-      <span className="text-base text-[#B0BEC5]">{label}…</span>
+      <span className="text-base text-muted-foreground">{label}…</span>
     </div>
   );
 }
