@@ -6,6 +6,12 @@
 
 ## Bedroom daily grounding
 
-- [ ] Build Bedroom using existing goals with completion, first-goal entry, focus, and daily grounding.
-- [ ] Route home’s existing Bedroom link to the new page and preserve safety controls.
-- [ ] Verify goal completion and persistence, voice commands, and accessibility at phone and desktop widths.
+- [x] Build Bedroom using existing goals with completion, first-goal entry, focus, and daily grounding.
+- [x] Route home’s existing Bedroom link to the new page and preserve safety controls.
+- [x] Verify goal completion and persistence, voice commands, and accessibility at phone and desktop widths.
+
+## Daily temporal cycle
+
+- [x] Add local-time daily prompts and wire the home greeting, question, and action destination.
+- [x] Roll yesterday's unfinished goals once on home mount and persist changes.
+- [x] Verify time boundaries, action destinations, and persisted rollover through the home-to-Bedroom flow (38 tests passed; all four periods checked on phone/desktop).

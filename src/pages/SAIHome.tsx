@@ -3,7 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { StateIndicator } from "@/engine/StateIndicator";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useGlobalA11yShortcuts, SOS_EVENT } from "@/hooks/useGlobalA11yShortcuts";
-import { getTimeOfDay } from "@/lib/timeGreeting";
+import { getDailyActionRoute, getDailyPrompt, getTimeOfDay } from "@/engine/temporalCycle";
+import { loadGoals, rollUncompletedGoals, saveGoals } from "@/engine/goalEngine";
+import { Button } from "@/components/ui/button";
+import { useMicrophone } from "@/contexts/MicrophoneContext";
+import { useVoiceSettings } from "@/contexts/VoiceSettingsContext";
 
 /**
  * SAIHome — the main home screen.
@@ -41,10 +45,28 @@ export default function SAIHome() {
   usePageTitle("SAI - Home");
   useGlobalA11yShortcuts();
 
-  const { greeting, checkInQuestion } = getTimeOfDay();
+  const time = getTimeOfDay();
+  const { greeting, checkInQuestion, actionLabel } = getDailyPrompt(time);
+  const actionRoute = getDailyActionRoute(time);
+  const { lastTranscript, clearTranscript, isMicEnabled, isMicMuted } = useMicrophone();
+  const { isSpeaking } = useVoiceSettings();
   const [sosOpen, setSosOpen] = useState(false);
   const sosTriggerRef = useRef<HTMLButtonElement>(null);
   const firstOptionRef = useRef<HTMLAnchorElement>(null);
+
+  // Roll and persist once per home mount, never during render.
+  useEffect(() => {
+    const stored = loadGoals();
+    const rolled = rollUncompletedGoals(stored);
+    if (rolled !== stored) saveGoals(rolled);
+  }, []);
+
+  useEffect(() => {
+    if (!lastTranscript || !isMicEnabled || isMicMuted || isSpeaking || sosOpen) return;
+    if (lastTranscript.trim().toLowerCase().replace(/[.!?]+$/, "") !== actionLabel.toLowerCase()) return;
+    clearTranscript();
+    navigate(actionRoute);
+  }, [lastTranscript, isMicEnabled, isMicMuted, isSpeaking, sosOpen, actionLabel, actionRoute, clearTranscript, navigate]);
 
   const closeSos = useCallback(() => {
     setSosOpen(false);
@@ -128,15 +150,14 @@ export default function SAIHome() {
           ))}
         </nav>
 
-        <button
+        <Button
           type="button"
-          onClick={() => navigate("/chat")}
-          aria-label="Talk to SAI"
-          className="mt-6 min-h-[64px] w-full rounded-2xl text-white text-lg font-semibold px-5 focus:outline-none focus-visible:ring-4 focus-visible:ring-white"
-          style={{ backgroundColor: ACCENT }}
+          onClick={() => navigate(actionRoute)}
+          aria-label={actionLabel}
+          className="mt-6 min-h-[64px] w-full whitespace-normal text-lg font-semibold px-5"
         >
-          Talk to SAI
-        </button>
+          {actionLabel}
+        </Button>
 
         <p className="mt-8 text-base" style={{ color: MUTED }}>
           Keyboard: press S for emergency help, Escape to return home.

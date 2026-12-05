@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { LEGACY_GOAL_STORAGE_KEY, loadLegacyGoals } from '@/engine/legacyGoals';
 import type { 
   UserProfile, 
   WHOFunctionalModel, 
@@ -104,10 +105,7 @@ export function SAIProvider({ children }: { children: ReactNode }) {
     return saved ? JSON.parse(saved) : defaultProgressMetrics;
   });
   
-  const [goals, setGoals] = useState<Goal[]>(() => {
-    const saved = localStorage.getItem('sai_goals');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [goals, setGoals] = useState<Goal[]>(() => loadLegacyGoals(localStorage));
   
   const [habits, setHabits] = useState<Habit[]>(() => {
     const saved = localStorage.getItem('sai_habits');
@@ -191,7 +189,7 @@ export function SAIProvider({ children }: { children: ReactNode }) {
   }, [progressMetrics]);
 
   useEffect(() => {
-    localStorage.setItem('sai_goals', JSON.stringify(goals));
+    localStorage.setItem(LEGACY_GOAL_STORAGE_KEY, JSON.stringify(goals));
   }, [goals]);
 
   useEffect(() => {
@@ -275,6 +273,7 @@ const addHabit = (habit: Omit<Habit, 'id'>) => {
       'sai_symptoms',
       'sai_progress',
       'sai_goals',
+      LEGACY_GOAL_STORAGE_KEY,
       'sai_habits',
       'sai_safety_plan',
       'sai_intro_completed',
