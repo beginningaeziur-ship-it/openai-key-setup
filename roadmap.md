@@ -21,3 +21,10 @@
 - [ ] Fix focus management, SOS placement, page titles, labels, and loading announcements on Home, Bedroom, and Chat.
 - [ ] Enforce readable contrast, minimum text sizes and touch targets, including shared controls and the tour.
 - [ ] Verify keyboard traversal, modal focus return, shortcuts, and real goal/chat flows in Chrome at phone and desktop widths.
+
+## Prototype repair and integration audit
+
+- [ ] Verify and repair onboarding Continue/Next, navigation, buttons, microphone, and accessible feedback without regressions.
+- [ ] Audit configured versus missing backend and voice credentials and exercise the real voice paths.
+- [ ] Keep PAI/AEZUIR Companion separate; add only safe local consent-first pairing/revocation controls that do not claim a live connection.
+- [ ] Run available behavior tests and automatic preview checks; report exact files, verification, blockers, and leave unpublished.
