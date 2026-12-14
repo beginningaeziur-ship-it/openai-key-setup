@@ -28,3 +28,16 @@
 - [ ] Audit configured versus missing backend and voice credentials and exercise the real voice paths.
 - [ ] Keep PAI/AEZUIR Companion separate; add only safe local consent-first pairing/revocation controls that do not claim a live connection.
 - [ ] Run available behavior tests and automatic preview checks; report exact files, verification, blockers, and leave unpublished.
+
+## Consent-first intake and ten-day orientation
+
+- [ ] Replace the post-PIN/post-tour intake checklist with four optional broad domains, optional examples, two trusted names, one tentative goal, timeline, and local check-in choices.
+- [ ] Add a ten-day branching orientation with three daily check-ins, one small goal question, compassionate rollover, and approved goal-fracturing scaffold.
+- [ ] Add modular circumstance/advocacy knowledge and one Support Resource Room with a universal directory plus personalized goal-path map.
+- [ ] Minimize stored sensitive disclosures, preserve crisis safeguards and professional separation, and add targeted behavior tests.
+
+## WCAG 2.2 AA-oriented application upgrade
+
+- [ ] Audit every route and shared control for semantics, names, landmarks, headings, skip links, keyboard/switch operation, focus, reflow, contrast, motion, timing, forms, status announcements, and text alternatives.
+- [ ] Implement shared and route-level accessibility fixes, accessible persistent non-sensitive preferences, and equivalent text/voice workflows without changing privacy, roles, branding, or crisis behavior.
+- [ ] Add automated axe and keyboard regression coverage where supported; run build/tests and document remaining manual NVDA, JAWS, VoiceOver, TalkBack, Braille, voice-control, AAC, switch, and head-tracking checks.

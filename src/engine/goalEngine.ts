@@ -11,12 +11,20 @@
 
 export type GoalStatus = "active" | "completed" | "rolled";
 
+export interface GoalGuidance {
+  approved: boolean;
+  prerequisites: string[];
+  accessibleAlternatives: string[];
+  missingInformation: string[];
+}
+
 export interface MiniMicroGoal {
   id: string;
   text: string;
   status: GoalStatus;
-  scheduledDate: string; // ISO date string YYYY-MM-DD
+  scheduledDate: string; // Local ISO date string YYYY-MM-DD; empty for unplanned scaffold slots
   completedAt?: string;
+  guidance?: GoalGuidance;
 }
 
 export interface MicroGoal {
@@ -24,6 +32,7 @@ export interface MicroGoal {
   text: string;
   status: GoalStatus;
   miniGoals: MiniMicroGoal[];
+  guidance?: GoalGuidance;
 }
 
 export interface MediumGoal {
@@ -31,6 +40,7 @@ export interface MediumGoal {
   text: string;
   status: GoalStatus;
   microGoals: MicroGoal[];
+  guidance?: GoalGuidance;
 }
 
 export interface LongGoal {
@@ -39,6 +49,8 @@ export interface LongGoal {
   status: GoalStatus;
   createdAt: string;
   mediumGoals: MediumGoal[];
+  timelineMonths?: 6 | 12;
+  scaffoldApproved?: boolean;
 }
 
 export interface GoalStore {
@@ -53,12 +65,19 @@ const emptyStore = (): GoalStore => ({
   lastUpdated: new Date().toISOString(),
 });
 
-const todayISO = (): string => new Date().toISOString().slice(0, 10);
+const localISO = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const todayISO = (): string => localISO(new Date());
 
 const yesterdayISO = (): string => {
   const d = new Date();
   d.setDate(d.getDate() - 1);
-  return d.toISOString().slice(0, 10);
+  return localISO(d);
 };
 
 export function createId(): string {
@@ -145,4 +164,25 @@ export function rollUncompletedGoals(store: GoalStore): GoalStore {
 
   if (!changed) return store;
   return { ...store, longGoal: nextLong, lastUpdated: new Date().toISOString() };
+}
+
+/** Moves one chosen unfinished action without recording failure or a penalty. */
+export function rollMiniGoalToDate(store: GoalStore, id: string, scheduledDate: string): GoalStore {
+  if (!store.longGoal || !/^\d{4}-\d{2}-\d{2}$/.test(scheduledDate)) return store;
+  let changed = false;
+  const nextLong: LongGoal = {
+    ...store.longGoal,
+    mediumGoals: store.longGoal.mediumGoals.map((medium) => ({
+      ...medium,
+      microGoals: medium.microGoals.map((micro) => ({
+        ...micro,
+        miniGoals: micro.miniGoals.map((mini) => {
+          if (mini.id !== id || mini.status === "completed") return mini;
+          changed = true;
+          return { ...mini, status: "rolled" as const, scheduledDate };
+        }),
+      })),
+    })),
+  };
+  return changed ? { ...store, longGoal: nextLong, lastUpdated: new Date().toISOString() } : store;
 }

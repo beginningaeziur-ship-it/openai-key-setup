@@ -4,6 +4,7 @@ import {
   getTodaysMiniGoals,
   loadGoals,
   rollUncompletedGoals,
+  rollMiniGoalToDate,
   saveGoals,
   type GoalStore,
   type LongGoal,
@@ -39,6 +40,14 @@ export function useGoals() {
           };
       return { ...prev, longGoal: nextLong };
     });
+  }, []);
+
+  const approveGoalScaffold = useCallback((longGoal: LongGoal) => {
+    setStore((prev) => ({ ...prev, longGoal }));
+  }, []);
+
+  const rollMiniGoal = useCallback((id: string, scheduledDate: string) => {
+    setStore((prev) => rollMiniGoalToDate(prev, id, scheduledDate));
   }, []);
 
   const completeMiniGoal = useCallback((id: string) => {
@@ -133,7 +142,9 @@ export function useGoals() {
     longGoal: store.longGoal,
     todaysMiniGoals,
     setLongGoal,
+    approveGoalScaffold,
     completeMiniGoal,
+    rollMiniGoal,
     addMiniGoal,
   };
 }
