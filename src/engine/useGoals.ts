@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createId,
+  getActionBlockers,
+  approvePlannedAction,
   getTodaysMiniGoals,
   loadGoals,
   rollUncompletedGoals,
@@ -46,6 +48,10 @@ export function useGoals() {
     setStore((prev) => ({ ...prev, longGoal }));
   }, []);
 
+  const approveAction = useCallback((input: Parameters<typeof approvePlannedAction>[1]) => {
+    setStore(prev => approvePlannedAction(prev, input));
+  }, []);
+
   const rollMiniGoal = useCallback((id: string, scheduledDate: string) => {
     setStore((prev) => rollMiniGoalToDate(prev, id, scheduledDate));
   }, []);
@@ -53,6 +59,8 @@ export function useGoals() {
   const completeMiniGoal = useCallback((id: string) => {
     setStore((prev) => {
       if (!prev.longGoal) return prev;
+      const action = prev.longGoal.mediumGoals.flatMap(m => m.microGoals.flatMap(c => c.miniGoals)).find(a => a.id === id);
+      if (action && getActionBlockers(prev, action).length) return prev;
       const now = new Date().toISOString();
       const nextLong: LongGoal = {
         ...prev.longGoal,
@@ -140,6 +148,8 @@ export function useGoals() {
 
   return {
     longGoal: store.longGoal,
+    store,
+    approveAction,
     todaysMiniGoals,
     setLongGoal,
     approveGoalScaffold,

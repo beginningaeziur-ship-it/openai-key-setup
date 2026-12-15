@@ -72,7 +72,11 @@ export function createOrientationProfile(
   now = new Date(),
 ): OrientationProfile {
   return {
-    ...input,
+    domains: input.domains.filter((d) => Object.prototype.hasOwnProperty.call(BROAD_DOMAIN_QUESTIONS, d)),
+    goalIdea: input.goalIdea.trim().slice(0, 180),
+    timelineMonths: input.timelineMonths,
+    communicationStyle: input.communicationStyle,
+    askBeforeResources: input.askBeforeResources,
     trustedNames: (input.trustedNames ?? []).map((name) => name.trim()).filter(Boolean).slice(0, 2),
     checkInTimes: normalizeCheckInTimes(input.checkInTimes),
     startDate: nextLocalMorningISO(now),
@@ -88,28 +92,27 @@ export function normalizeCheckInTimes(times: readonly string[]): [string, string
 }
 
 export function parseConversationalTimes(text: string): [string, string, string] | null {
-  const matches = [...text.toLowerCase().matchAll(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/g)];
-  if (matches.length < 3) return null;
+  const matches = [...text.toLowerCase().replace(/\bnoon\b/g, "12 pm").replace(/\bmidnight\b/g, "12 am").matchAll(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/g)];
+  if (matches.length !== 3) return null;
   const parsed = matches.slice(0, 3).map((match) => {
     let hour = Number(match[1]);
     const minute = Number(match[2] ?? 0);
     const meridiem = match[3];
-    if (hour > 23 || minute > 59 || (!meridiem && hour > 23)) return null;
+    if (hour > 23 || minute > 59 || (meridiem && (hour < 1 || hour > 12))) return null;
     if (meridiem === "pm" && hour < 12) hour += 12;
     if (meridiem === "am" && hour === 12) hour = 0;
     return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
   });
   return parsed.every((value): value is string => Boolean(value))
-    ? normalizeCheckInTimes(parsed as string[])
+    ? (isOrderedSchedule(parsed as string[]) ? parsed as [string, string, string] : null)
     : null;
 }
 
 export function getOrientationDay(profile: OrientationProfile, now = new Date()): number {
   const today = localDateISO(now);
   if (today < profile.startDate) return 0;
-  const start = new Date(`${profile.startDate}T00:00:00`);
-  const current = new Date(`${today}T00:00:00`);
-  return Math.floor((current.getTime() - start.getTime()) / 86_400_000) + 1;
+  const calendarDay = (value: string) => { const [y,m,d] = value.split("-").map(Number); return Date.UTC(y,m-1,d); };
+  return Math.round((calendarDay(today) - calendarDay(profile.startDate)) / 86_400_000) + 1;
 }
 
 export function getCheckInPeriod(times: readonly string[], now = new Date()): CheckInPeriod {
@@ -127,7 +130,7 @@ export function getOrientationPrompt(
   period: CheckInPeriod,
 ): { focus: string; reflection: string; goalQuestion: string; branch?: string } {
   const theme = ORIENTATION_THEMES[Math.max(0, Math.min(9, day - 1))];
-  const branch = domains.length === 1 ? DOMAIN_REFLECTIONS[domains[0]] : undefined;
+  const branch = domains.length ? DOMAIN_REFLECTIONS[domains[(Math.max(1, day) - 1) % domains.length]] : undefined;
   if (period === "afternoon") {
     return {
       focus: theme.focus,
@@ -144,7 +147,7 @@ export function getOrientationPrompt(
       branch,
     };
   }
-  return { ...theme, branch };
+  return { focus: theme.focus, reflection: theme.reflection, goalQuestion: theme.question, branch };
 }
 
 const STORAGE_KEY = "sai_orientation_profile";
@@ -172,15 +175,64 @@ export function loadOrientationProfile(): OrientationProfile | null {
   }
 }
 
-export function saveOrientationProfile(profile: OrientationProfile): void {
-  if (typeof window === "undefined") return;
+export function saveOrientationProfile(profile: OrientationProfile): boolean {
+  if (typeof window === "undefined") return false;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ domains: profile.domains, trustedNames: profile.trustedNames.slice(0, 2), goalIdea: profile.goalIdea, timelineMonths: profile.timelineMonths, checkInTimes: profile.checkInTimes, communicationStyle: profile.communicationStyle, askBeforeResources: profile.askBeforeResources, startDate: profile.startDate, createdAt: profile.createdAt }));
+    return true;
   } catch {
-    // The current session remains usable when storage is unavailable.
+    return false;
   }
 }
 
 export function clearOrientationProfile(): void {
   if (typeof window !== "undefined") window.localStorage.removeItem(STORAGE_KEY);
+}
+
+export function isOrderedSchedule(times: readonly string[]): boolean {
+  return times.length === 3 && times.every(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)) && times[0] < times[1] && times[1] < times[2];
+}
+
+export function getDueCheckIn(profile: OrientationProfile, now = new Date()): CheckInPeriod | null {
+  if (getOrientationDay(profile, now) < 1) return null;
+  const current = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  return current < profile.checkInTimes[0] ? null : getCheckInPeriod(profile.checkInTimes, now);
+}
+
+export interface OrientationProgress {
+  checkIns: Record<string, "acknowledged" | "deferred">;
+  goalDays: string[];
+  strengths: string[];
+  reviewed: boolean;
+}
+const PROGRESS_KEY = "sai_orientation_progress";
+export function loadOrientationProgress(): OrientationProgress {
+  try {
+    const p = JSON.parse(window.localStorage.getItem(PROGRESS_KEY) ?? "{}");
+    return { checkIns: p.checkIns ?? {}, goalDays: p.goalDays ?? [], strengths: p.strengths ?? [], reviewed: p.reviewed === true };
+  } catch { return { checkIns: {}, goalDays: [], strengths: [], reviewed: false }; }
+}
+export function saveOrientationProgress(p: OrientationProgress): boolean {
+  try {
+    // Explicit safe-summary approval is required by the caller; never store raw replies.
+    window.localStorage.setItem(PROGRESS_KEY, JSON.stringify({checkIns:p.checkIns,goalDays:p.goalDays,strengths:p.strengths,reviewed:p.reviewed}));
+    return true;
+  } catch { return false; }
+}
+export function clearOrientationProgress(): void { window.localStorage.removeItem(PROGRESS_KEY); }
+export function orientationAccess(pinReady: boolean, tourReady: boolean): string | null {
+  return !pinReady ? "/onboarding/home-entrance" : !tourReady ? "/house" : null;
+}
+
+export function getBranchQuestion(day: number, domains: BroadDomain[], period: CheckInPeriod): string {
+  const domain = domains.length ? domains[(Math.max(1,day)-1) % domains.length] : null;
+  if (period === "afternoon") return "What strength, skill, interest, or coping tool helped—even a little?";
+  if (period === "evening") return "What felt supportive today, or what would you rather defer?";
+  const prompts: Record<BroadDomain,string> = {
+    physical:"What physical routine or access need would you like the plan to account for?",
+    mental:"What helps you feel a little steadier when thoughts or feelings become heavy?",
+    social:"What kind of connection or boundary would feel useful to you?",
+    environmental:"Which practical circumstance would you like to explore first, if any?"
+  };
+  return domain ? prompts[domain] : "What would make today feel a little more workable for you?";
 }

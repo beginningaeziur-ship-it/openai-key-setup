@@ -26,6 +26,7 @@ import {
   Keyboard,
   PawPrint
 } from 'lucide-react';
+import { loadOrientationProfile } from "@/engine/orientation";
 import { cn } from '@/lib/utils';
 
 type RoomPhase = 'intro' | 'scene-select' | 'tutorial' | 'room';
@@ -109,13 +110,15 @@ export default function SAIRoom() {
     localStorage.setItem('sai_tutorial_completed', 'true');
     setPhase('room');
     setTimeout(() => setRoomReady(true), 500);
-  }, []);
+    if (!loadOrientationProfile()) navigate('/onboarding/intake');
+  }, [navigate]);
 
   const handleTutorialSkip = useCallback(() => {
     localStorage.setItem('sai_tutorial_completed', 'true');
     setPhase('room');
     setTimeout(() => setRoomReady(true), 500);
-  }, []);
+    if (!loadOrientationProfile()) navigate('/onboarding/intake');
+  }, [navigate]);
 
   // Handle dropdown action selection
   const handleActionSelect = (actionId: string) => {
@@ -123,7 +126,7 @@ export default function SAIRoom() {
       // Main area navigation
       case 'forest-resources': 
         // TODO: Navigate to forest resources panel
-        setShowBookshelf(true); // Temporary - uses bookshelf for resources
+        navigate('/support');
         break;
       case 'cabin-settings': 
         navigate('/settings');
@@ -145,13 +148,15 @@ export default function SAIRoom() {
     localStorage.setItem('sai_room_tour_completed', 'true');
     setShowTour(false);
     setTourHighlight(null);
-  }, []);
+    if (!loadOrientationProfile()) navigate('/onboarding/intake');
+  }, [navigate]);
 
   const handleTourSkip = useCallback(() => {
     localStorage.setItem('sai_room_tour_completed', 'true');
     setShowTour(false);
     setTourHighlight(null);
-  }, []);
+    if (!loadOrientationProfile()) navigate('/onboarding/intake');
+  }, [navigate]);
 
   // Phase: SAI Introduction
   if (phase === 'intro') {

@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
 import { Mic, MicOff, Volume2 } from "lucide-react";
-import { RoomLayout, RoomSection } from "@/components/rooms/RoomLayout";
+import { RoomLayout } from "@/components/rooms/RoomLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useMicrophone } from "@/contexts/MicrophoneContext";
-import { useVoiceSettings } from "@/contexts/VoiceSettingsContext";
 import { detectCrisisSignal } from "@/engine/ventMode";
 import { openSOS } from "@/hooks/useGlobalA11yShortcuts";
 import {
@@ -15,11 +14,13 @@ import {
   createOrientationProfile,
   parseConversationalTimes,
   saveOrientationProfile,
+  orientationAccess,
+  isOrderedSchedule,
   type BroadDomain,
   type OrientationProfile,
   type TimelineMonths,
 } from "@/engine/orientation";
-import { createFlexibleGoalScaffold } from "@/engine/goalScaffold";
+import { mergeFlexibleScaffold } from "@/engine/goalScaffold";
 import { useGoals } from "@/engine/useGoals";
 import { persistence } from "@/lib/persistence";
 
@@ -29,9 +30,8 @@ type IntakeStep = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export default function ConsentIntake() {
   const navigate = useNavigate();
-  const { approveGoalScaffold } = useGoals();
-  const { speak, voiceEnabled, setVoiceEnabled } = useVoiceSettings();
-  const { isMicEnabled, isMicMuted, enableMicrophone, toggleMute, lastTranscript, clearTranscript } = useMicrophone();
+  const { approveGoalScaffold, longGoal } = useGoals();
+  const { isMicEnabled, isMicMuted, enableMicrophone, disableMicrophone, toggleMute, lastTranscript, clearTranscript } = useMicrophone();
   const [step, setStep] = useState<IntakeStep>(0);
   const [domains, setDomains] = useState<BroadDomain[]>([]);
   const [examplesOpen, setExamplesOpen] = useState(false);
@@ -44,6 +44,10 @@ export default function ConsentIntake() {
   const [askBeforeResources, setAskBeforeResources] = useState(true);
   const [announcement, setAnnouncement] = useState("");
   const [error, setError] = useState("");
+  const questionRef = useRef<HTMLHeadingElement>(null);
+  const accessRoute = orientationAccess(Boolean(localStorage.getItem("sai_security_pin") || persistence.getPINHash()), localStorage.getItem("sai_tutorial_completed") === "true" || localStorage.getItem("sai_room_tour_completed") === "true");
+  useEffect(() => { disableMicrophone(); return () => { disableMicrophone(); window.speechSynthesis?.cancel(); }; }, [disableMicrophone]);
+  useEffect(() => { questionRef.current?.focus(); }, [step]);
 
   const domain = step < 4 ? DOMAINS[step] : null;
   const question = domain
@@ -60,6 +64,8 @@ export default function ConsentIntake() {
 
   const next = () => {
     setError("");
+    if (step === 7 && !isOrderedSchedule(checkInTimes)) { setError("Choose three valid local times in morning-to-evening order."); return; }
+    disableMicrophone();
     setExamplesOpen(false);
     setStep((current) => Math.min(8, current + 1) as IntakeStep);
   };
@@ -72,17 +78,20 @@ export default function ConsentIntake() {
 
   const chooseDomain = (include: boolean) => {
     if (!domain) return;
-    if (include) setDomains((current) => [...new Set([...current, domain])]);
+    setDomains((current) => include ? [...new Set([...current, domain])] : current.filter(d => d !== domain));
     next();
   };
 
   const readQuestion = async () => {
-    if (!voiceEnabled) setVoiceEnabled(true);
-    await speak(question);
+    disableMicrophone();
+    if (!window.speechSynthesis) { setAnnouncement("Speech is unavailable. The full question is available as text."); return; }
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(question));
   };
 
   const answerByVoice = async () => {
-    if (!isMicEnabled) await enableMicrophone();
+    if (window.speechSynthesis?.speaking) { setAnnouncement("Stop the spoken question before answering."); return; }
+    if (!isMicEnabled) { const allowed = await enableMicrophone(); if (!allowed) { setError("Microphone unavailable. You can use all text controls below."); return; } }
     else if (isMicMuted) toggleMute();
     setAnnouncement(`Listening only while you answer: ${question}`);
   };
@@ -92,6 +101,7 @@ export default function ConsentIntake() {
     const transcript = lastTranscript.trim();
     const lower = transcript.toLowerCase();
     clearTranscript();
+    disableMicrophone();
     if (detectCrisisSignal(transcript)) {
       setAnnouncement("I’m staying with you. Emergency choices are open now; SAI cannot make contact for you.");
       openSOS();
@@ -154,26 +164,25 @@ export default function ConsentIntake() {
       communicationStyle,
       askBeforeResources,
     });
-    saveOrientationProfile(profile);
-    if (profile.goalIdea) approveGoalScaffold(createFlexibleGoalScaffold(profile.goalIdea, profile.timelineMonths));
-    persistence.setHasSetPIN(true);
-    persistence.setIsSafeHouseUnlocked(true);
-    persistence.setHasCompletedOnboarding(true);
-    persistence.setOnboardingCheckpoint("home-entrance");
+    if (!saveOrientationProfile(profile)) { setError("Your choices could not be saved on this device. Nothing was sent. Check browser storage before trying again."); return; }
+    if (profile.goalIdea) approveGoalScaffold(mergeFlexibleScaffold(longGoal, profile.goalIdea, profile.timelineMonths));
     navigate("/orientation");
   };
+
+  if (accessRoute) return <Navigate to={accessRoute} replace />;
 
   return (
     <RoomLayout title="A gentler start" subtitle="One optional question at a time. Broad choices only; no diagnosis checklist.">
       <div className="flex flex-wrap gap-3" aria-label="Question controls">
         <Button type="button" variant="outline" onClick={readQuestion}><Volume2 aria-hidden="true" /> Read question aloud</Button>
+        <Button type="button" variant="outline" onClick={() => { window.speechSynthesis?.cancel(); disableMicrophone(); setAnnouncement("Speech and microphone stopped."); }}>Stop speech and microphone</Button>
         <Button type="button" variant="outline" onClick={answerByVoice} aria-label={isMicEnabled && !isMicMuted ? "Microphone ready for your answer" : "Answer this question by voice"}>
           {isMicEnabled && !isMicMuted ? <Mic aria-hidden="true" /> : <MicOff aria-hidden="true" />} Answer by voice
         </Button>
       </div>
       <p className="text-base text-muted-foreground">Step {step + 1} of 9. You can go back or skip optional answers.</p>
       <section aria-labelledby="intake-question" className="space-y-5 rounded-2xl border border-border bg-card p-5">
-        <h2 id="intake-question" className="text-2xl font-semibold">{question}</h2>
+        <h2 ref={questionRef} tabIndex={-1} id="intake-question" className="text-2xl font-semibold">{question}</h2>
         {domain && (
           <>
             <Button type="button" variant="ghost" aria-expanded={examplesOpen} aria-controls="domain-examples" onClick={() => setExamplesOpen((open) => !open)}>
@@ -240,7 +249,7 @@ export default function ConsentIntake() {
             </fieldset>
             <label className="flex min-h-[48px] items-start gap-3 text-lg"><input type="checkbox" className="mt-1 h-6 w-6" checked={askBeforeResources} onChange={(event) => setAskBeforeResources(event.target.checked)} /> Ask before adding resources to my goal path</label>
             <p className="text-base text-muted-foreground">Orientation begins tomorrow morning and lasts ten days. Sixteen medium, thirty-two micro, and sixty-four mini-micro slots are a flexible scaffold—not quotas. Empty steps require your input and approval.</p>
-            <p className="text-base text-muted-foreground">Saved only on this device: broad areas, names you entered, goal, times, and preferences. No raw trauma answers or contact identifiers are collected. Local deletion cannot remove browser backups, exported copies, or anything you separately shared.</p>
+            <p className="text-base text-muted-foreground">Saved only on this device: broad areas, names you entered, goal, times, and preferences. Please do not enter trauma details, phone numbers, addresses, or identifiers. Browser speech recognition may use your browser provider; use text controls if you prefer. Local deletion cannot remove browser backups, exported copies, or anything you separately shared.</p>
             <div className="grid gap-3"><Button type="button" onClick={finish}>Approve and start orientation</Button><Button type="button" variant="outline" onClick={() => setStep(0)}>Change my answers</Button></div>
           </div>
         )}

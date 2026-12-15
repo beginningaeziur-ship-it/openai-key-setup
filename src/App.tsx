@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import { SAIProvider } from "@/contexts/SAIContext";
 import { MicrophoneProvider } from "@/contexts/MicrophoneContext";
 import { VoiceSettingsProvider } from "@/contexts/VoiceSettingsContext";
@@ -53,6 +53,9 @@ import Advocacy from "./pages/rooms/Advocacy";
 import SettingsRoom, { applyPrefs, loadPrefs } from "./pages/rooms/SettingsRoom";
 import InnerSanctum from "./pages/rooms/InnerSanctum";
 import Bedroom from "./pages/Bedroom";
+import ConsentIntake from "./pages/onboarding/ConsentIntake";
+import Orientation from "./pages/Orientation";
+import SupportResourceRoom from "./pages/SupportResourceRoom";
 
 // Apply saved comfort preferences before first paint of the tree
 applyPrefs(loadPrefs());
@@ -91,7 +94,10 @@ const App = () => (
                                 {/* New onboarding flow */}
                                 <Route path="/onboarding/waiting-room" element={<WaitingRoom />} />
                                 <Route path="/onboarding/security" element={<SecurityBriefing />} />
-                                <Route path="/onboarding/assessment" element={<Assessment />} />
+                                <Route path="/onboarding/assessment" element={<Navigate to="/onboarding/safety-plan" replace />} />
+                                <Route path="/onboarding/intake" element={<ConsentIntake />} />
+                                <Route path="/orientation" element={<Orientation />} />
+                                <Route path="/support" element={<SupportResourceRoom />} />
                                 <Route path="/onboarding/safety-plan" element={<SafetyPlan />} />
                                 <Route path="/onboarding/exit" element={<OfficeExit />} />
                                 <Route path="/onboarding/play-room" element={<PlayRoom />} />
@@ -116,6 +122,7 @@ const App = () => (
                                 <Route path="/dashboard" element={<Dashboard />} />
                                 <Route path="/chat" element={<SAIChat />} />
                                 <Route path="/settings/advanced" element={<Settings />} />
+                                <Route path="/house" element={<SAIRoom />} />
                                 <Route path="/legacy-bedroom" element={<BedroomHome />} />
                                 <Route path="/watcher" element={<Watcher />} />
                                 <Route path="/beach" element={<BeachScene />} />

@@ -125,6 +125,9 @@ export default function SAIHome() {
           {actionLabel}
         </Button>
 
+        <Button type="button" variant="outline" className="mt-3 min-h-[48px] whitespace-normal text-lg" onClick={() => navigate("/orientation")}>Ten-day orientation and goal review</Button>
+        <Button type="button" variant="outline" className="mt-3 min-h-[48px] whitespace-normal text-lg" onClick={() => navigate("/support")}>Support Resource Room</Button>
+        <Button type="button" variant="outline" className="mt-3 min-h-[48px] whitespace-normal text-lg" onClick={() => navigate("/house")}>Return to my house and tour</Button>
       </main>
 
       <SosButton />

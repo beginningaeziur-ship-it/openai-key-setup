@@ -125,6 +125,52 @@ export type Database = {
         }
         Relationships: []
       }
+      stabilization_knowledge_modules: {
+        Row: {
+          branch_schema: NonNullable<Json>
+          domain: string
+          framework_tags: string[]
+          id: string
+          jurisdiction: string | null
+          original_summary: string
+          requires_deadline_verification: boolean
+          reviewed_on: string | null
+          sources: NonNullable<Json>
+          title: string
+          verification_status: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          branch_schema?: NonNullable<Json>
+          domain: string
+          framework_tags?: string[]
+          id: string
+          jurisdiction?: string | null
+          original_summary?: string
+          requires_deadline_verification?: boolean
+          reviewed_on?: string | null
+          sources?: NonNullable<Json>
+          title: string
+          verification_status?: string
+          version?: number
+        }
+        Update: {
+          branch_schema?: NonNullable<Json>
+          domain?: string
+          framework_tags?: string[]
+          id?: string
+          jurisdiction?: string | null
+          original_summary?: string
+          requires_deadline_verification?: boolean
+          reviewed_on?: string | null
+          sources?: NonNullable<Json>
+          title?: string
+          verification_status?: string
+          version?: number
+        }
+        Relationships: []
+      }
       user_assessments: {
         Row: {
           circumstance_details: string[] | null

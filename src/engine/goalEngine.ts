@@ -152,7 +152,7 @@ export function rollUncompletedGoals(store: GoalStore): GoalStore {
       microGoals: med.microGoals.map((micro) => ({
         ...micro,
         miniGoals: micro.miniGoals.map((mini) => {
-          if (mini.status === "active" && mini.scheduledDate === yesterday) {
+          if (mini.status !== "completed" && mini.scheduledDate && mini.scheduledDate < today) {
             changed = true;
             return { ...mini, status: "rolled", scheduledDate: today };
           }
@@ -185,4 +185,33 @@ export function rollMiniGoalToDate(store: GoalStore, id: string, scheduledDate: 
     })),
   };
   return changed ? { ...store, longGoal: nextLong, lastUpdated: new Date().toISOString() } : store;
+}
+
+/** Dependencies describe separate actions, not the structural parent containers. */
+export function getActionBlockers(store: GoalStore, action: MiniMicroGoal): string[] {
+  const all: MiniMicroGoal[] = [];
+  forEachMini(store, m => all.push(m));
+  return (action.guidance?.prerequisites ?? []).filter(id => id === action.id || !all.some(m => m.id === id && m.status === "completed"));
+}
+
+export function approvePlannedAction(store: GoalStore, input: {
+  mediumText: string; microText: string; text: string; scheduledDate: string;
+  prerequisites: string[]; alternative: string;
+}): GoalStore {
+  if (!store.longGoal || !input.mediumText.trim() || !input.microText.trim() || !input.text.trim()) return store;
+  const all: MiniMicroGoal[] = []; forEachMini(store, m => all.push(m));
+  if (input.prerequisites.some(id => !all.some(m => m.id === id && m.status === "completed"))) return store;
+  const medium = store.longGoal.mediumGoals.find(m => !m.text || m.text === input.mediumText.trim());
+  const micro = medium?.microGoals.find(m => !m.text || m.text === input.microText.trim());
+  const slot = micro?.miniGoals.find(m => !m.text);
+  if (!medium || !micro || !slot) return store;
+  const guidance = {approved:true,prerequisites:[],accessibleAlternatives:[],missingInformation:[]};
+  return { ...store, longGoal: {...store.longGoal, mediumGoals: store.longGoal.mediumGoals.map(m => m.id !== medium.id ? m : {
+    ...m,text:input.mediumText.trim(),guidance, microGoals:m.microGoals.map(c => c.id !== micro.id ? c : {
+      ...c,text:input.microText.trim(),guidance, miniGoals:c.miniGoals.map(a => a.id !== slot.id ? a : {
+        ...a,text:input.text.trim(),scheduledDate:input.scheduledDate,status:"active" as const,
+        guidance:{...guidance,prerequisites:input.prerequisites,accessibleAlternatives:input.alternative.trim() ? [input.alternative.trim()] : []}
+      })
+    })
+  })}};
 }

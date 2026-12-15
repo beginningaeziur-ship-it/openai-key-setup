@@ -35,7 +35,7 @@ export function createFlexibleGoalScaffold(text: string, timelineMonths: Timelin
             status: "active" as const,
             guidance: {
               approved: false,
-              prerequisites: [mediumId],
+              prerequisites: [],
               accessibleAlternatives: [],
               missingInformation: ["Choose a micro step with SAI; this slot may stay unused."],
             },
@@ -46,7 +46,7 @@ export function createFlexibleGoalScaffold(text: string, timelineMonths: Timelin
               scheduledDate: "",
               guidance: {
                 approved: false,
-                prerequisites: [microId],
+                prerequisites: [],
                 accessibleAlternatives: [],
                 missingInformation: ["Choose one small action, timing, access needs, and whether it is wanted."],
               },
@@ -56,4 +56,17 @@ export function createFlexibleGoalScaffold(text: string, timelineMonths: Timelin
       };
     }),
   };
+}
+
+export function mergeFlexibleScaffold(existing: LongGoal | null, text: string, months: TimelineMonths): LongGoal {
+  if (!existing) return createFlexibleGoalScaffold(text, months);
+  const scaffold = createFlexibleGoalScaffold(text, months);
+  return { ...existing, text: text.trim(), timelineMonths: months, scaffoldApproved: true,
+    mediumGoals: Array.from({length: Math.max(16, existing.mediumGoals.length)}, (_,i) => {
+      const medium = existing.mediumGoals[i] ?? scaffold.mediumGoals[i];
+      return { ...medium, microGoals: Array.from({length: Math.max(2, medium.microGoals.length)}, (_,j) => {
+        const micro = medium.microGoals[j] ?? scaffold.mediumGoals[Math.min(i,15)].microGoals[j];
+        return {...micro, miniGoals: Array.from({length: Math.max(2, micro.miniGoals.length)}, (_,k) => micro.miniGoals[k] ?? scaffold.mediumGoals[Math.min(i,15)].microGoals[Math.min(j,1)].miniGoals[k])};
+      })};
+    }) };
 }

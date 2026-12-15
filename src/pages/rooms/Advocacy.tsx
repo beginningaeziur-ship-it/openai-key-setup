@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import {
   RoomLayout,
@@ -51,6 +53,7 @@ export default function Advocacy() {
 
   return (
     <RoomLayout title="Advocacy" subtitle="Resources, documents, and help.">
+      <Button asChild variant="outline"><Link to="/support">Open Support and Advocacy directory</Link></Button>
       <RoomSection heading="Resource atlas" note="Shelter, food, and support locations.">
         <ComingSoonCard
           label="Offline-cached resource atlas"

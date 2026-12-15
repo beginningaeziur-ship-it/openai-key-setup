@@ -204,7 +204,6 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
         }
         
         if (finalTranscript.trim() && mountedRef.current) {
-          console.log('[SAI Mic] Transcript:', finalTranscript.trim());
           setLastTranscript(finalTranscript.trim());
         }
       };
