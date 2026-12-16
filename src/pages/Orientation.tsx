@@ -67,7 +67,15 @@ export default function Orientation() {
     <RoomSection heading={day < 1 ? "Beginning tomorrow morning" : day > 10 ? "Collaborative plan review" : `Day ${day} of 10`}>
       <p>Start date: {profile.startDate}. Local check-ins: {profile.checkInTimes.join(", ")}. These are in-app prompts, not scheduled notifications.</p>
       <p>{profile.timelineMonths === 6 ? "Six months: more intensive pacing, always adjustable." : "Twelve months: gentler pacing, always adjustable."}</p>
-      {day < 1 ? <p>Rest for now. Orientation begins at your first chosen time tomorrow.</p> : <><p>{prompt.reflection}</p>{prompt.branch && <p>{prompt.branch}</p><p>Today's focus: {prompt.focus}.</p></>}
+      {day < 1 ? (
+        <p>Rest for now. Orientation begins at your first chosen time tomorrow.</p>
+      ) : (
+        <>
+          <p>{prompt.reflection}</p>
+          {prompt.branch && <p>{prompt.branch}</p>}
+          <p>Today's focus: {prompt.focus}.</p>
+        </>
+      )}
     </RoomSection>
     {day >= 1 && day <= 10 && (period ? <>
       <RoomSection heading={period === "morning" ? "Morning activation" : period === "afternoon" ? "Midday reinforcement" : "Evening compassionate review"}>
