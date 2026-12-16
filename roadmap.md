@@ -36,6 +36,20 @@
 - [ ] Add modular circumstance/advocacy knowledge and one Support Resource Room with a universal directory plus personalized goal-path map.
 - [ ] Minimize stored sensitive disclosures, preserve crisis safeguards and professional separation, and add targeted behavior tests.
 
+## Walter's December 15 behavior fixes (Faith's decisions take precedence)
+
+- [ ] Make microphone and speech state truthful, recoverable, remembered, and voice-controllable; prevent repeated live-voice prompts.
+- [ ] Preserve and use the saved SOS contact, pin SOS everywhere, and support spoken SOS, 988, 911, and End commands.
+- [ ] Add persistent light/medium/hard/DV safety levels, calm responses, stepped check-out, personal baselines, and follow-up.
+- [ ] Add a consent-checked DV device-recorder preference without recording or storing audio; verify current state law and platform limits.
+- [ ] Repair bedroom code confirmation, reset, error clearing, and protected local storage.
+- [ ] Remove fake local resources, label samples, wire or honestly disable dead actions, and limit choices to three.
+- [ ] Align privacy wording with actual retention and add a simple privacy page plus home/chat/tour care disclaimers.
+- [ ] Repair tour Back/captions/safety-plan progression and teach added controls during orientation.
+- [ ] Keep accessibility and text chat available from the first screen, with a quick End control and spoken end command.
+- [ ] Ground crisis wording and levels in the cited 988, C-SSRS, AFSP, and Stanley-Brown principles without claiming clinical validation.
+- [ ] Run focused safety/privacy regressions and browser checks; record any external-service, legal, native-recorder, and assistive-technology verification limits.
+
 ## WCAG 2.2 AA-oriented application upgrade
 
 - [ ] Audit every route and shared control for semantics, names, landmarks, headings, skip links, keyboard/switch operation, focus, reflow, contrast, motion, timing, forms, status announcements, and text alternatives.
