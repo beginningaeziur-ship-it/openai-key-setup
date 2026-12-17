@@ -70,8 +70,8 @@ const App = () => (
       <SAIProvider>
         <EmotionalStateProvider>
           <SupportMapProvider>
-            <MicrophoneProvider>
-              <VoiceSettingsProvider>
+            <VoiceSettingsProvider>
+              <MicrophoneProvider>
                 <SpeechOnlyProvider>
                   <SelfStartProvider>
                     <ServiceDogProvider>
@@ -153,8 +153,8 @@ const App = () => (
                     </ServiceDogProvider>
                   </SelfStartProvider>
                 </SpeechOnlyProvider>
-              </VoiceSettingsProvider>
-            </MicrophoneProvider>
+              </MicrophoneProvider>
+            </VoiceSettingsProvider>
           </SupportMapProvider>
         </EmotionalStateProvider>
       </SAIProvider>

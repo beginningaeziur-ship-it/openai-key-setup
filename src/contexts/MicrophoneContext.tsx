@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { toast } from 'sonner';
+import { useVoiceSettings } from '@/contexts/VoiceSettingsContext';
+import { parseVoiceSafetyCommand, VOICE_SAFETY_EVENT } from '@/engine/voiceSafety';
 
 interface MicrophoneContextType {
   isMicEnabled: boolean;
@@ -9,6 +11,8 @@ interface MicrophoneContextType {
   isSupported: boolean;
   lastTranscript: string;
   audioStream: MediaStream | null;
+  microphoneError: string | null;
+  statusMessage: string;
   
   enableMicrophone: () => Promise<boolean>;
   disableMicrophone: () => void;
@@ -31,6 +35,7 @@ interface SpeechRecognitionType extends EventTarget {
   abort: () => void;
   onresult: ((event: any) => void) | null;
   onerror: ((event: any) => void) | null;
+  onstart: (() => void) | null;
   onend: (() => void) | null;
   onspeechend: (() => void) | null;
 }
@@ -43,6 +48,7 @@ declare global {
 }
 
 export function MicrophoneProvider({ children }: { children: ReactNode }) {
+  const { speak, voiceEnabled } = useVoiceSettings();
   // State initialization - read from localStorage only once
   const [isMicEnabled, setIsMicEnabled] = useState<boolean>(false);
   const [isMicMuted, setIsMicMuted] = useState<boolean>(false);
@@ -51,6 +57,8 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
   const [lastTranscript, setLastTranscript] = useState('');
   const [hasSeenWarning, setHasSeenWarning] = useState<boolean>(false);
   const [audioStream, setAudioStream] = useState<MediaStream | null>(null);
+  const [microphoneError, setMicrophoneError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState('Microphone off.');
   
   // Refs
   const recognitionRef = useRef<SpeechRecognitionType | null>(null);
@@ -61,7 +69,12 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
   const lastStartTimeRef = useRef<number>(0);
   const restartCountRef = useRef<number>(0);
   const hasShownPermissionErrorRef = useRef<boolean>(false);
+  const hasAnnouncedListeningRef = useRef<boolean>(false);
   const mountedRef = useRef<boolean>(true);
+
+  const announce = useCallback(async (message: string) => {
+    if (voiceEnabled) await speak(message);
+  }, [voiceEnabled, speak]);
   
   // Constants
   const MAX_RESTART_ATTEMPTS = 5;
@@ -136,6 +149,30 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
     console.log('[SAI Mic] Stopped listening');
   }, [clearRestartTimeout]);
 
+  const failMicrophone = useCallback((title: string, message: string) => {
+    isActiveRef.current = false;
+    restartCountRef.current = 0;
+    hasAnnouncedListeningRef.current = false;
+    stopListening();
+    releaseAudioStream();
+
+    const recoveryMessage = `${message} You can use text or tap the microphone to try again.`;
+    if (mountedRef.current) {
+      setIsMicEnabled(false);
+      setIsMicMuted(false);
+      setIsListening(false);
+      setMicrophoneError(message);
+      setStatusMessage(`Microphone off. ${recoveryMessage}`);
+    }
+    localStorage.setItem('sai_mic_enabled', 'false');
+
+    if (!hasShownPermissionErrorRef.current) {
+      hasShownPermissionErrorRef.current = true;
+      toast.error(title, { description: recoveryMessage });
+      void announce(`Microphone off. ${recoveryMessage}`);
+    }
+  }, [announce, releaseAudioStream, stopListening]);
+
   // Start speech recognition
   const startListening = useCallback(() => {
     console.log('[SAI Mic] startListening called');
@@ -190,6 +227,22 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.lang = 'en-US';
+
+      recognition.onstart = () => {
+        if (!mountedRef.current || !isActiveRef.current) {
+          recognition.abort();
+          return;
+        }
+        setIsListening(true);
+        setMicrophoneError(null);
+        setStatusMessage('Microphone on. SAI is listening.');
+        if (!hasAnnouncedListeningRef.current) {
+          hasAnnouncedListeningRef.current = true;
+          toast.success('Microphone on', {
+            description: 'SAI is listening. Tap mic to mute.',
+          });
+        }
+      };
       
       recognition.onresult = (event: any) => {
         // Reset restart count on successful speech
@@ -203,8 +256,15 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
           }
         }
         
-        if (finalTranscript.trim() && mountedRef.current) {
-          setLastTranscript(finalTranscript.trim());
+        const transcript = finalTranscript.trim();
+        if (transcript && mountedRef.current) {
+          const safetyCommand = parseVoiceSafetyCommand(transcript);
+          if (safetyCommand) {
+            // Safety commands never enter page-level conversation or goal handlers.
+            document.dispatchEvent(new CustomEvent(VOICE_SAFETY_EVENT, { detail: safetyCommand }));
+            return;
+          }
+          setLastTranscript(transcript);
         }
       };
       
@@ -215,61 +275,23 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
         // Handle permission errors - stop completely, show ONE toast
         if (event.error === 'not-allowed' || event.error === 'NotAllowedError') {
           console.log('[SAI Mic] Permission denied');
-          isActiveRef.current = false;
-          restartCountRef.current = 0;
-          
-          if (mountedRef.current) {
-            setHasPermission(false);
-            setIsMicEnabled(false);
-            setIsListening(false);
-            localStorage.setItem('sai_mic_enabled', 'false');
-          }
-          
-          if (!hasShownPermissionErrorRef.current) {
-            hasShownPermissionErrorRef.current = true;
-            toast.error('Microphone access denied', {
-              description: 'Please allow microphone access in browser settings.',
-            });
-          }
+          if (mountedRef.current) setHasPermission(false);
+          failMicrophone('Microphone access denied', 'Allow microphone access in browser settings.');
           return;
         }
         
         // Handle device errors
         if (event.error === 'not-found' || event.error === 'NotFoundError') {
           console.log('[SAI Mic] No microphone found');
-          isActiveRef.current = false;
-          
-          if (mountedRef.current) {
-            setHasPermission(false);
-            setIsMicEnabled(false);
-            setIsListening(false);
-          }
-          
-          if (!hasShownPermissionErrorRef.current) {
-            hasShownPermissionErrorRef.current = true;
-            toast.error('No microphone found', {
-              description: 'Please connect a microphone and try again.',
-            });
-          }
+          if (mountedRef.current) setHasPermission(false);
+          failMicrophone('No microphone found', 'Connect a microphone and try again.');
           return;
         }
         
         if (event.error === 'not-readable' || event.error === 'NotReadableError') {
           console.log('[SAI Mic] Microphone not readable');
-          isActiveRef.current = false;
-          
-          if (mountedRef.current) {
-            setHasPermission(false);
-            setIsMicEnabled(false);
-            setIsListening(false);
-          }
-          
-          if (!hasShownPermissionErrorRef.current) {
-            hasShownPermissionErrorRef.current = true;
-            toast.error('Microphone unavailable', {
-              description: 'Microphone may be in use by another app.',
-            });
-          }
+          if (mountedRef.current) setHasPermission(false);
+          failMicrophone('Microphone unavailable', 'The microphone may be in use by another app.');
           return;
         }
         
@@ -291,15 +313,7 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
         // Handle network error
         if (event.error === 'network') {
           console.log('[SAI Mic] Network error');
-          isActiveRef.current = false;
-          
-          if (mountedRef.current) {
-            setIsListening(false);
-          }
-          
-          toast.error('Network error', {
-            description: 'Voice recognition requires internet connection.',
-          });
+          failMicrophone('Voice recognition stopped', 'Voice recognition needs an internet connection.');
           return;
         }
         
@@ -335,10 +349,7 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
         
         if (restartCountRef.current >= MAX_RESTART_ATTEMPTS) {
           console.log('[SAI Mic] Max restarts reached');
-          isActiveRef.current = false;
-          toast.error('Voice recognition stopped', {
-            description: 'Too many errors. Tap mic button to retry.',
-          });
+          failMicrophone('Voice recognition stopped', 'Too many recognition errors occurred.');
           return;
         }
         
@@ -362,14 +373,14 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
       recognitionRef.current = recognition;
       lastStartTimeRef.current = Date.now();
       
-      recognition.start();
-      
       if (mountedRef.current) {
-        setIsListening(true);
+        setStatusMessage('Microphone enabled. Waiting for voice recognition to start.');
       }
+      recognition.start();
+      // recognition.onstart alone confirms actual listening.
       
       isRestartingRef.current = false;
-      console.log('[SAI Mic] Started successfully');
+      console.log('[SAI Mic] Recognition start requested');
       
     } catch (err) {
       console.error('[SAI Mic] Start failed:', err);
@@ -382,13 +393,12 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
       restartCountRef.current++;
       
       if (restartCountRef.current >= MAX_RESTART_ATTEMPTS) {
-        isActiveRef.current = false;
-        toast.error('Voice recognition failed', {
-          description: 'Could not start. Try refreshing the page.',
-        });
+        failMicrophone('Voice recognition failed', 'Voice recognition could not start.');
+      } else if (mountedRef.current) {
+        setStatusMessage('Microphone enabled, but voice recognition has not started. You can use text while SAI retries.');
       }
     }
-  }, [isSupported, clearRestartTimeout]);
+  }, [isSupported, clearRestartTimeout, failMicrophone]);
 
   // Enable microphone - request permissions and start
   const enableMicrophone = useCallback(async (): Promise<boolean> => {
@@ -664,6 +674,8 @@ export function MicrophoneProvider({ children }: { children: ReactNode }) {
       isSupported,
       lastTranscript,
       audioStream,
+      microphoneError,
+      statusMessage,
       enableMicrophone,
       disableMicrophone,
       toggleMute,
